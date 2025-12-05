@@ -1,0 +1,511 @@
+
+<script
+  async="async"
+  data-cfasync="false"
+  src="//pl28180421.effectivegatecpm.com/127f6a74455c8e74b6edd84d1f07ea03/invoke.js"
+></script>
+<div id="container-127f6a74455c8e74b6edd84d1f07ea03"></div>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Magic 3D Anniversary — All in One</title>
+
+<!-- Fonts & libs -->
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/aframe@1.5.0/dist/aframe.min.js"></script>
+<script src="https://unpkg.com/mind-ar/dist/mindar-image-aframe.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+  :root{
+    --accent:#ff006e;
+    --neon1:#ff00c8;
+    --neon2:#00f0ff;
+    --bg:#060014;
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#120021);font-family:'Poppins',sans-serif;color:#fff;overflow:hidden;}
+  /* Neon overlay */
+  #neon-glow{position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(30% 30% at 10% 10%, rgba(255,0,120,0.08), transparent 8%),
+    radial-gradient(40% 40% at 90% 90%, rgba(0,200,255,0.06), transparent 12%);
+    mix-blend-mode:screen;z-index:0;}
+  /* title */
+  #header{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2200;text-align:center}
+  #header h1{font-family:'Great Vibes',cursive;font-size:2.6rem;margin:0;text-shadow:0 0 18px rgba(255,0,120,0.6),0 0 28px rgba(0,200,255,0.2);}
+  /* AR scene full-screen behind UI */
+  a-scene{position:fixed;inset:0;z-index:1;}
+  /* floating heart particles */
+  .particle{position:fixed;width:20px;height:20px;background:var(--neon1);transform:rotate(-45deg);border-radius:4px;opacity:.9;z-index:30}
+  /* rose petals */
+  .petal{position:fixed;width:18px;height:26px;background:linear-gradient(180deg,#ff4e6d,#ff9bb3);border-radius:50% 50% 30% 30%;transform:rotate(25deg);z-index:30;opacity:.95}
+  /* ring */
+  #ring{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:220px;height:220px;border-radius:50%;border:6px solid gold;box-shadow:0 0 40px gold;z-index:2;opacity:.15;animation:spin 12s linear infinite}
+  @keyframes spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+  /* 3D floating orb */
+  .orb{position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,0,160,.9), rgba(0,200,255,.4));filter:blur(8px);z-index:2;animation:floaty 6s ease-in-out infinite}
+  @keyframes floaty{0%{transform:translate(-50%,-55%) rotateX(0) rotateY(0)}50%{transform:translate(-50%,-65%) rotateX(180deg) rotateY(90deg)}100%{transform:translate(-50%,-55%) rotateX(360deg) rotateY(360deg)}}
+  /* UI panel */
+  #ui{position:fixed;right:18px;top:80px;z-index:2200;width:320px;max-width:86vw;background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));border-radius:14px;padding:14px;backdrop-filter: blur(6px);box-shadow:0 8px 40px rgba(0,0,0,0.6)}
+  #ui .row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+  input[type="text"], select{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);background:transparent;color:#fff}
+  .btn{padding:10px 12px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--neon1),var(--neon2));color:#000;font-weight:700;cursor:pointer}
+  .small{padding:8px 10px;font-size:0.9rem}
+  #preview{width:78px;height:78px;border-radius:10px;object-fit:cover;border:2px solid rgba(255,255,255,0.06)}
+  label{font-size:0.85rem;color:#ddd}
+  #countdown{font-weight:700;margin-top:6px;color:#ffe;}
+  /* share controls bottom */
+  #share-controls{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:10px;z-index:2200}
+  .share-btn{padding:10px 16px;border-radius:999px;border:none;background:#fff;color:#000;font-weight:700;cursor:pointer}
+  /* QR container modal */
+  #qrModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#000; padding:12px;border-radius:12px;display:none;z-index:2300}
+  #qrModal canvas{display:block;margin:6px auto}
+  /* responsive small */
+  @media (max-width:420px){#ui{left:8px;right:8px;width:auto;top:auto;bottom:110px}}
+</style>
+</head>
+<body>
+
+<div id="neon-glow"></div>
+<div id="ring"></div>
+<div class="orb" aria-hidden="true"></div>
+
+<!-- Header -->
+<div id="header"><h1>Happy Anniversary</h1></div>
+
+<!-- AR Scene: camera + 3D heart model -->
+<a-scene mindar-image="filterMinCF:0.001;filterBeta:0.01" embedded vr-mode-ui="enabled:false" device-orientation-permission-ui="enabled:true" renderer="antialias: true; colorManagement: true">
+  <a-camera position="0 0 0"></a-camera>
+
+  <!-- 3D heart model floating in front -->
+  <a-entity position="0 1.2 -2.5" rotation="0 0 0" scale="1 1 1"
+    gltf-model="https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models/2.0/Heart/glTF-Binary/Heart.glb"
+    animation="property: rotation; to: 0 360 0; loop: true; dur: 9000; easing: linear"
+    ></a-entity>
+
+  <!-- subtle light -->
+  <a-entity light="type: ambient; color: #FFFFFF; intensity: 0.6"></a-entity>
+  <a-entity light="type: point; color: #ff88cc; intensity: .6" position="1 2 1"></a-entity>
+</a-scene>
+
+<!-- visually show uploaded preview (inside app) -->
+<img id="preview" alt="Uploaded photo preview" style="display:none" />
+
+<!-- Hidden inputs -->
+<input id="imgUpload" type="file" accept="image/*" style="display:none" />
+<input id="audioUpload" type="file" accept="audio/*" style="display:none" />
+
+<!-- UI Panel -->
+<div id="ui">
+  <div class="row">
+    <label style="flex:1">Couple name</label>
+    <input id="coupleName" type="text" placeholder="Rohan ❤️ Neha" />
+  </div>
+
+  <div class="row">
+    <label style="flex:1">Anniversary date</label>
+    <input id="annivDate" type="text" placeholder="YYYY-MM-DD (e.g. 2025-12-25)"/>
+  </div>
+
+  <div class="row">
+    <label>Background music</label>
+    <select id="musicSelect" style="flex:1">
+      <option value="">— default romantic —</option>
+      <option value="https://cdn.pixabay.com/download/audio/2021/08/09/audio_e6cc9d5d6b.mp3?filename=romantic-piano-121737.mp3">Piano Romantic</option>
+      <option value="https://cdn.pixabay.com/download/audio/2022/03/24/audio_07a0c10202.mp3?filename=wedding-piano-10115.mp3">Wedding Piano</option>
+      <option value="upload">Upload your MP3</option>
+    </select>
+  </div>
+
+  <div class="row" style="align-items:center">
+    <button id="uploadPhotoBtn" class="btn small" style="flex:0 0 auto">📸 Upload Photo</button>
+    <img id="thumb" src="" alt="thumb" style="width:68px;height:68px;border-radius:10px;display:none"/>
+    <div style="flex:1"></div>
+  </div>
+
+  <div class="row">
+    <button id="showMagic" class="btn small" style="flex:1">✨ Show Magic</button>
+    <button id="voiceBtn" class="btn small" style="flex:0 0 auto">🔊 Hindi Wish</button>
+  </div>
+
+  <div class="row">
+    <button id="downloadBtn" class="btn small" style="flex:1">⬇️ Download Card</button>
+    <button id="captureBtn" class="btn small" style="flex:0 0 auto">📸 Capture AR</button>
+  </div>
+
+  <div class="row">
+    <button id="qrBtn" class="btn small" style="flex:1">🔗 Generate QR</button>
+    <button id="resetBtn" class="btn small" style="flex:0 0 auto">♻️ Reset</button>
+  </div>
+
+  <div id="countdown" style="margin-top:10px;text-align:center">Set the date to see countdown</div>
+</div>
+
+<!-- Share controls -->
+<div id="share-controls">
+  <button class="share-btn" id="shareWhats">Share WhatsApp</button>
+  <button class="share-btn" id="shareInsta">Share Instagram</button>
+</div>
+
+<!-- QR Modal -->
+<div id="qrModal">
+  <div style="color:#fff;text-align:center;font-weight:700">Scan to open this greeting</div>
+  <div id="qrcode" style="margin:8px auto"></div>
+  <div style="text-align:center;margin-top:6px">
+    <button id="closeQR" class="btn small">Close</button>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script>
+/* ======= Utilities ======= */
+const el = (id)=>document.getElementById(id);
+function dataURLtoBlob(dataurl){
+  const arr = dataurl.split(',');
+  const mime = arr[0].match(/:(.*?);/)[1];
+  const bstr = atob(arr[1]); let n=bstr.length; const u8 = new Uint8Array(n);
+  while(n--) u8[n]=bstr.charCodeAt(n);
+  return new Blob([u8], {type:mime});
+}
+function sleep(ms){return new Promise(res=>setTimeout(res,ms));}
+
+/* ======= Persistent Storage ======= */
+const LS_KEY_IMAGE = "magic_anniv_image_v1";
+const LS_KEY_NAME  = "magic_anniv_name_v1";
+const LS_KEY_DATE  = "magic_anniv_date_v1";
+const LS_KEY_MUSIC = "magic_anniv_music_v1";
+
+/* Restore UI on load */
+window.addEventListener('load',()=>{
+  try{
+    const saved = localStorage.getItem(LS_KEY_IMAGE);
+    if(saved){ el('thumb').src = saved; el('thumb').style.display='block'; el('preview').src = saved; el('preview').style.display='block'; }
+    const name = localStorage.getItem(LS_KEY_NAME);
+    if(name) el('coupleName').value = name;
+    const date = localStorage.getItem(LS_KEY_DATE);
+    if(date) el('annivDate').value = date;
+    const music = localStorage.getItem(LS_KEY_MUSIC);
+    if(music) el('musicSelect').value = music;
+    updateCountdown();
+  }catch(e){console.log(e)}
+});
+
+/* ======= Floating hearts & petals generator ======= */
+function spawnHearts(n=6){
+  for(let i=0;i<n;i++){
+    const p = document.createElement('div'); p.className='particle';
+    p.style.left = (Math.random()*90)+'vw';
+    p.style.top = '110%';
+    p.style.background = `linear-gradient(45deg, ${randColor()}, ${randColor()})`;
+    p.style.transition = `transform 6s linear`;
+    document.body.appendChild(p);
+    // animate using keyframe via setTimeout
+    const dur = 7000 + Math.random()*4000;
+    p.animate([{transform:'translateY(0)'},{transform:`translateY(-140vh)`}],{duration:dur,iterations:1});
+    setTimeout(()=>p.remove(), dur+200);
+  }
+}
+function spawnPetals(n=8){
+  for(let i=0;i<n;i++){
+    const t=document.createElement('div'); t.className='petal';
+    t.style.left = (Math.random()*90)+'vw';
+    t.style.top = (-20 - Math.random()*10)+'vh';
+    t.style.transform = 'rotate(' + (Math.random()*360) + 'deg)';
+    document.body.appendChild(t);
+    const dur = 5000 + Math.random()*4000;
+    t.animate([{transform:`translateY(0) rotate(${Math.random()*360}deg)`},{transform:`translateY(110vh) rotate(${360+Math.random()*360}deg)`}],{duration:dur,iterations:1});
+    setTimeout(()=>t.remove(), dur+200);
+  }
+}
+function randColor(){
+  const h = Math.floor(Math.random()*360);
+  return `hsl(${h} 90% 60%)`;
+}
+setInterval(()=>{ spawnHearts(3); },2500);
+setInterval(()=>{ spawnPetals(5); },1200);
+
+/* ======= Upload photo flow (no button initially outside UI) ======= */
+el('uploadPhotoBtn').addEventListener('click', ()=> el('imgUpload').click());
+el('imgUpload').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const base64 = ev.target.result;
+    localStorage.setItem(LS_KEY_IMAGE, base64);
+    el('thumb').src = base64; el('thumb').style.display='block';
+    el('preview').src = base64; el('preview').style.display='block';
+    alert('💖 Photo uploaded and saved!');
+  };
+  reader.readAsDataURL(f);
+});
+
+/* ======= Music selector & upload ======= */
+el('musicSelect').addEventListener('change', async function(){
+  const val = this.value;
+  if(val === 'upload'){
+    el('audioUpload').click();
+    // revert display until file chosen
+    this.value = '';
+    return;
+  }
+  if(val){
+    setMusicSource(val);
+    localStorage.setItem(LS_KEY_MUSIC, val);
+  } else {
+    setMusicSource(''); localStorage.removeItem(LS_KEY_MUSIC);
+  }
+});
+el('audioUpload').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const url = URL.createObjectURL(f);
+  setMusicSource(url);
+  localStorage.setItem(LS_KEY_MUSIC, url);
+  // show selection label
+  const opt = document.createElement('option');
+  opt.value = url; opt.text = 'Custom uploaded track';
+  el('musicSelect').appendChild(opt);
+  el('musicSelect').value = url;
+});
+function setMusicSource(src){
+  let audio = document.querySelector('#bgAudio');
+  if(!audio){
+    audio = document.createElement('audio'); audio.id='bgAudio'; audio.loop=true; audio.autoplay=false; audio.volume=0.65;
+    audio.style.display='none'; document.body.appendChild(audio);
+  }
+  if(src) audio.src = src;
+  else audio.src = 'https://cdn.pixabay.com/download/audio/2022/03/24/audio_07a0c10202.mp3?filename=wedding-piano-10115.mp3';
+  audio.play().catch(()=>{ /* requires user gesture on some browsers */ });
+}
+
+/* ensure audio starts on gesture */
+document.body.addEventListener('click', ()=>{ setMusicSource(localStorage.getItem(LS_KEY_MUSIC) || ''); }, {once:true});
+
+/* ======= Countdown timer ======= */
+function updateCountdown(){
+  const input = el('annivDate').value || localStorage.getItem(LS_KEY_DATE);
+  if(input){
+    localStorage.setItem(LS_KEY_DATE, input);
+    // parse
+    let t = new Date(input);
+    if(isNaN(t)) { el('countdown').innerText = 'Invalid date format — use YYYY-MM-DD'; return; }
+    // next occurrence: if passed this year, set to next year if date only
+    const now = new Date();
+    // keep time at midnight
+    t.setHours(0,0,0,0);
+    if(t <= now){
+      // if same month/day but earlier this year, shift year
+      t.setFullYear(now.getFullYear() + (t.getFullYear() <= now.getFullYear() ? 1 : 0));
+    }
+    // compute diff
+    const diff = t - now;
+    const days = Math.floor(diff / (1000*60*60*24));
+    const hours = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
+    const minutes = Math.floor((diff % (1000*60*60)) / (1000*60));
+    const seconds = Math.floor((diff % (1000*60)) / 1000);
+    el('countdown').innerText = `Anniversary in ${days}d ${hours}h ${minutes}m ${seconds}s`;
+  } else {
+    el('countdown').innerText = 'Set anniversary date (YYYY-MM-DD)';
+  }
+}
+el('annivDate').addEventListener('change', ()=>{ updateCountdown(); localStorage.setItem(LS_KEY_DATE, el('annivDate').value);});
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+/* ======= AI-generated wishes (varied each time) ======= */
+const englishTemplates = [
+  "May {names} keep dancing through life together — laughter, adventures and endless love.",
+  "To {names}: another year of love, mischief & partnership — cheers to forever.",
+  "Wishing {names} sunsets & melodies, warm mornings and forever-hugs.",
+  "May your every tomorrow be brighter than today — love you {names}.",
+  "{names} — may your hearts stay young & your love stay infinite."
+];
+
+const hindiTemplates = [
+  "{names} — आपकी जोड़ी सदा खुशियों से भरी रहे।",
+  "प्रिय {names}, आपका प्यार यूँ ही बढ़ता रहे। जन्मदिन जैसी खुशियाँ हर साल आएं।",
+  "{names}, आपकी जिंदगी प्यार और मुस्कान से जगमगाती रहे।",
+  "बधाई हो {names} — प्यार, समृद्धि और साथ हमेशा बना रहे।"
+];
+
+function generateAIWish(names, lang='en'){
+  const randWords = ["magic", "joy", "bliss", "laughter", "spark", "wonder", "warmth", "sunrise"];
+  const pick = (arr)=> arr[Math.floor(Math.random()*arr.length)];
+  if(lang === 'hi'){
+    let t = pick(hindiTemplates);
+    return t.replace('{names}', names);
+  } else {
+    let t = pick(englishTemplates);
+    // insert a random word sometimes
+    if(Math.random() > 0.6){
+      const w = pick(randWords);
+      t = t + ` May it be full of ${w}.`;
+    }
+    return t.replace('{names}', names);
+  }
+}
+
+/* ======= Show Magic action ======= */
+el('showMagic').addEventListener('click', async ()=>{
+  const name = el('coupleName').value.trim() || 'Dear Couple';
+  localStorage.setItem(LS_KEY_NAME, name);
+  // play confetti
+  confetti({particleCount:120,spread:160,origin:{y:0.6}});
+  // spawn petals
+  spawnPetals(18); spawnHearts(8);
+  // apply ring glow, orb pulse via CSS (already present)
+  // show random wish
+  const lang = 'en'; // default english; Hindi button exists separately
+  const wish = generateAIWish(name, lang);
+  // overlay small toast near header
+  showToast(wish);
+});
+
+/* ======= Voice: Hindi wishes (TTS) ======= */
+el('voiceBtn').addEventListener('click', ()=>{
+  const name = el('coupleName').value.trim() || 'प्रिय युगल';
+  const wish = generateAIWish(name, 'hi');
+  speakText(wish, 'hi-IN');
+});
+function speakText(text, lang='hi-IN'){
+  if(!('speechSynthesis' in window)) { alert('Speech synthesis not supported'); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  u.rate = 1; u.pitch = 1;
+  speechSynthesis.cancel(); // stop previous
+  speechSynthesis.speak(u);
+}
+
+/* ======= Capture AR screenshot and Download ======= */
+async function captureAR(){
+  // try to pick canvas
+  const canvas = document.querySelector('canvas');
+  if(!canvas){ alert('Camera not ready yet — allow camera & wait a moment'); return null; }
+  // use canvas.toDataURL
+  const dataUrl = canvas.toDataURL('image/png');
+  return dataUrl;
+}
+el('captureBtn').addEventListener('click', async ()=>{
+  const dataUrl = await captureAR();
+  if(!dataUrl) return;
+  // auto save
+  const link = document.createElement('a'); link.href = dataUrl; link.download = 'anniv-ar.png'; link.click();
+  window._lastCaptured = dataUrl; alert('Captured & saved to downloads!');
+});
+
+/* ======= Download greeting card (entire page) via html2canvas ======= */
+el('downloadBtn').addEventListener('click', async ()=>{
+  // temporarily hide UI controls to get clean card
+  document.getElementById('ui').style.visibility='hidden';
+  document.getElementById('share-controls').style.visibility='hidden';
+  await sleep(200);
+  html2canvas(document.body, {useCORS:true, logging:false, scrollY: -window.scrollY}).then(canvas=>{
+    const link = document.createElement('a'); link.download = 'anniversary-card.png'; link.href = canvas.toDataURL('image/png'); link.click();
+  }).finally(()=>{
+    document.getElementById('ui').style.visibility='visible';
+    document.getElementById('share-controls').style.visibility='visible';
+  });
+});
+
+/* ======= Share via WhatsApp / Instagram (share captured image) ======= */
+document.getElementById('shareWhats').addEventListener('click', async ()=>{
+  try{
+    const dataUrl = window._lastCaptured || await captureAR();
+    if(!dataUrl){ alert('Please capture an AR image first.'); return; }
+    const blob = dataURLtoBlob(dataUrl);
+    const file = new File([blob], 'anniv-ar.png', {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({ files:[file], text: 'Happy Anniversary ❤️' });
+    } else {
+      // fallback: open whatsapp with text
+      const text = encodeURIComponent('Happy Anniversary ❤️ — captured with our AR app!');
+      window.open('https://wa.me/?text=' + text, '_blank');
+    }
+  }catch(e){ alert('Share failed: '+e.message) }
+});
+
+document.getElementById('shareInsta').addEventListener('click', async ()=>{
+  try{
+    const dataUrl = window._lastCaptured || await captureAR();
+    if(!dataUrl){ alert('Please capture an AR image first.'); return; }
+    const blob = dataURLtoBlob(dataUrl); const file = new File([blob], 'anniv-ar.png', {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({ files:[file], text:'Love Forever 💖' });
+    } else {
+      alert('Direct Instagram share is not supported by this browser. The image was saved and you can upload it from your gallery.');
+    }
+  }catch(e){ alert('Share failed: '+e.message) }
+});
+
+/* ======= QR Code generation ======= */
+el('qrBtn').addEventListener('click', ()=>{
+  const modal = el('qrModal'); modal.style.display='block';
+  const qrDiv = el('qrcode'); qrDiv.innerHTML = '';
+  const url = window.location.href;
+  new QRCode(qrDiv, { text: url, width:160, height:160, colorDark:"#ffffff", colorLight:"#00000000", correctLevel: QRCode.CorrectLevel.H });
+});
+el('closeQR').addEventListener('click', ()=> el('qrModal').style.display='none');
+
+/* ======= UI helpers ======= */
+function showToast(text, timeout=4500){
+  const t = document.createElement('div');
+  t.style.position='fixed'; t.style.left='50%'; t.style.top='70px';
+  t.style.transform='translateX(-50%)'; t.style.zIndex=2400;
+  t.style.background='linear-gradient(90deg,var(--neon1),var(--neon2))';
+  t.style.color='#000'; t.style.padding='12px 18px'; t.style.borderRadius='999px';
+  t.style.fontWeight='700'; t.style.boxShadow='0 10px 30px rgba(0,0,0,0.6)';
+  t.innerText = text;
+  document.body.appendChild(t);
+  setTimeout(()=> t.style.opacity = '0', timeout-700);
+  setTimeout(()=> t.remove(), timeout);
+}
+
+/* ======= Reset (clear saved photo & data) ======= */
+el('resetBtn').addEventListener('click', ()=>{
+  if(confirm('Reset saved photo, name, date and music?')) {
+    localStorage.removeItem(LS_KEY_IMAGE);
+    localStorage.removeItem(LS_KEY_NAME);
+    localStorage.removeItem(LS_KEY_DATE);
+    localStorage.removeItem(LS_KEY_MUSIC);
+    el('thumb').src=''; el('thumb').style.display='none';
+    el('preview').src=''; el('preview').style.display='none';
+    el('coupleName').value=''; el('annivDate').value=''; el('musicSelect').value='';
+    alert('All cleared. Reload to start fresh.');
+  }
+});
+
+/* ======= Save couple name on change ======= */
+el('coupleName').addEventListener('change', ()=> localStorage.setItem(LS_KEY_NAME, el('coupleName').value));
+
+/* ======= Keep last captured image accessible for share ======= */
+// already kept in window._lastCaptured by capture function
+
+/* ======= Small UX: when user loads saved image show thumb & preview ======= */
+window.addEventListener('DOMContentLoaded', ()=>{
+  const saved = localStorage.getItem(LS_KEY_IMAGE);
+  if(saved){ el('thumb').src = saved; el('thumb').style.display = 'block'; el('preview').src = saved; el('preview').style.display = 'block'; }
+  const nm = localStorage.getItem(LS_KEY_NAME); if(nm) el('coupleName').value = nm;
+  const music = localStorage.getItem(LS_KEY_MUSIC); if(music) { // add custom option if necessary
+    const sel = el('musicSelect');
+    if(!Array.from(sel.options).some(o=>o.value===music)){
+      const opt = document.createElement('option'); opt.value = music; opt.text='Uploaded track'; sel.appendChild(opt);
+    }
+    sel.value = music;
+    setTimeout(()=> setMusicSource(music), 800);
+  }
+});
+
+/* ======= Done ======= */
+</script>
+
+</body>
+</html>
+<script
+  async="async"
+  data-cfasync="false"
+  src="//pl28180421.effectivegatecpm.com/127f6a74455c8e74b6edd84d1f07ea03/invoke.js"
+></script>
+<div id="container-127f6a74455c8e74b6edd84d1f07ea03"></div>
